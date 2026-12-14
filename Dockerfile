@@ -11,21 +11,23 @@ RUN --mount=type=cache,id=chuan-dai-bun,target=/root/.bun/install/cache,sharing=
     bun install --frozen-lockfile
 
 # =================== Step 2: Build project ==========================
-FROM deps AS builder
+FROM node:24-alpine3.22 AS builder
+WORKDIR /app
 
 ARG DATABASE_URL
 ARG DIRECT_URL
 ENV DATABASE_URL=$DATABASE_URL
 ENV DIRECT_URL=$DIRECT_URL
-ENV NODE_ENV=production
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 
-# builder 继承 deps，避免再次复制完整 node_modules。
+# Bun 负责安装依赖，Next.js 构建和运行统一使用 Node.js。
+COPY --from=deps /app/node_modules ./node_modules
 # 拷贝项目源码，包括 prisma
 COPY . .
 
 # 执行 Next.js 构建，postinstall 会生成 Prisma Client
 RUN --mount=type=cache,id=chuan-dai-next,target=/app/.next/cache \
-    bun run build
+    npm run build
 
 # =================== Step 3: Production runtime ====================
 FROM node:24-alpine3.22 AS runner
