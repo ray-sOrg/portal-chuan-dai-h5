@@ -28,10 +28,10 @@ RUN --mount=type=cache,id=chuan-dai-next,target=/app/.next/cache \
     bun run build
 
 # =================== Step 3: Production runtime ====================
-FROM oven/bun:1.3.10-alpine AS runner
+FROM node:24-alpine3.22 AS runner
 WORKDIR /app
 
-ENV NODE_ENV=production
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 
 # 拷贝 standalone 构建产物（包含所有必要的依赖）
 COPY --from=builder /app/.next/standalone ./
@@ -43,5 +43,5 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
 EXPOSE 3000
 
-# 使用 Bun 启动 standalone server
-CMD ["bun", "server.js"]
+# 为原生模块、缓冲区和进程本身保留内存。
+CMD ["node", "--max-old-space-size=256", "server.js"]
